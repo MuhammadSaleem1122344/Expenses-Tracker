@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Professional Daily Expense Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+/* ===== RESET ===== */
+* {margin:0; padding:0; box-sizing:border-box;}
+body {font-family:'Inter',sans-serif; min-height:100vh; display:flex; flex-direction:column; align-items:center; background:linear-gradient(135deg,#a1c4fd,#c2e9fb); background-size:400% 400%; animation:gradientShift 20s ease infinite; color:#333; transition:all 0.4s ease;}
+body.dark-mode {background:linear-gradient(135deg,#0f2027,#203a43,#2c5364); color:#fff;}
+@keyframes gradientShift {0% {background-position:0% 50%;} 50% {background-position:100% 50%;} 100% {background-position:0% 50%;}}
+
+/* ===== NAVBAR ===== */
+.navbar {width:100%; background:rgba(255,255,255,0.9); padding:15px 30px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 8px 25px rgba(0,0,0,0.12); position:sticky; top:0; z-index:100; border-bottom:1px solid #e0e0e0; border-radius:0 0 15px 15px; transition:all 0.4s ease;}
+body.dark-mode .navbar {background:rgba(20,20,20,0.85); border-bottom:1px solid #444;}
+.navbar .logo {font-weight:700; font-size:26px; color:#667eea;}
+body.dark-mode .navbar .logo {color:#90cdf4;}
+.navbar .nav-links {list-style:none; display:flex; gap:25px;}
+.navbar .nav-links li a {text-decoration:none; color:#333; font-weight:500; font-size:15px; transition:0.3s;}
+body.dark-mode .nav-links li a {color:#fff;}
+.navbar .nav-links li a:hover {color:#667eea; transform:scale(1.05);}
+.toggle-mode {padding:8px 16px; border-radius:12px; border:none; cursor:pointer; font-weight:600; background:#667eea; color:#fff; transition:all 0.3s;}
+.toggle-mode:hover {opacity:0.9; transform:translateY(-2px);}
+
+/* ===== CONTAINER ===== */
+.container {width:90%; max-width:1000px; margin:50px 0; transition:all 0.4s ease;}
+
+/* ===== HEADINGS ===== */
+h1,h2{text-align:center; margin-bottom:25px;}
+h2 span {color:#667eea; font-weight:600;}
+body.dark-mode h2 span {color:#90cdf4;}
+
+/* ===== DASHBOARD CARDS ===== */
+.dashboard-cards {display:flex; gap:20px; flex-wrap:wrap; justify-content:space-around; margin-bottom:30px;}
+.card {flex:1 1 200px; background:rgba(255,255,255,0.8); backdrop-filter:blur(12px); padding:25px; border-radius:20px; box-shadow:0 25px 50px rgba(0,0,0,0.15); text-align:center; transition:all 0.3s; font-weight:600;}
+.card:hover {transform:translateY(-5px); box-shadow:0 30px 60px rgba(0,0,0,0.2);}
+body.dark-mode .card {background:rgba(30,30,30,0.9); color:#fff;}
+
+/* ===== FORM ===== */
+form {display:grid; grid-template-columns:repeat(2,1fr); gap:15px; margin-bottom:30px; background:rgba(255,255,255,0.85); padding:25px; border-radius:20px; box-shadow:0 25px 50px rgba(0,0,0,0.1); transition:all 0.4s;}
+body.dark-mode form {background:rgba(20,20,20,0.9); color:#fff;}
+form input, form select {padding:14px; border-radius:12px; border:1px solid #ccc; outline:none; font-size:15px; transition:all 0.3s; background:#f4f6f8;}
+body.dark-mode form input, body.dark-mode form select {background:#222; border:1px solid #555; color:#fff;}
+form input:focus, form select:focus {border-color:#667eea; box-shadow:0 0 12px rgba(102,126,234,0.3);}
+form button {grid-column:span 2; padding:16px; background:linear-gradient(135deg,#667eea,#764ba2); color:white; border:none; border-radius:16px; cursor:pointer; font-size:16px; font-weight:600; transition:all 0.3s ease; box-shadow:0 6px 15px rgba(0,0,0,0.2);}
+form button:hover {transform:translateY(-3px); opacity:0.95; box-shadow:0 8px 20px rgba(0,0,0,0.25);}
+
+/* ===== FILTERS ===== */
+.filters {display:flex; justify-content:space-between; gap:15px; flex-wrap:wrap; margin-bottom:20px;}
+.filters input, .filters button {padding:12px 14px; border-radius:12px; border:1px solid #ccc; outline:none; transition:all 0.3s;}
+body.dark-mode .filters input {background:#222; border:1px solid #555; color:#fff;}
+.filters button {background:#667eea; color:#fff; border:none; cursor:pointer;}
+.filters button:hover {opacity:0.9; transform:translateY(-2px);}
+
+/* ===== TABLE ===== */
+table {width:100%; border-collapse:collapse; border-radius:12px; overflow:hidden; box-shadow:0 25px 50px rgba(0,0,0,0.08);}
+table thead {background:#667eea; color:white;}
+body.dark-mode table thead {background:#90cdf4; color:#000;}
+table th, table td {padding:14px; text-align:center; font-weight:500;}
+table tbody tr:nth-child(even){background:#f9f9f9;}
+body.dark-mode table tbody tr:nth-child(even){background:#333;}
+table tbody tr:hover{background:#eef1ff; transition:0.3s;}
+body.dark-mode table tbody tr:hover{background:#444;}
+.delete-btn {background:#e74c3c; color:#fff; border:none; padding:6px 12px; border-radius:8px; cursor:pointer; transition:0.3s;}
+.delete-btn:hover{background:#c0392b; transform:scale(1.05);}
+
+/* ===== CATEGORY TOTALS ===== */
+#categoryTotals{display:flex; justify-content:space-around; margin-top:20px; flex-wrap:wrap;}
+#categoryTotals p{background:rgba(255,255,255,0.85); padding:12px 18px; border-radius:12px; font-weight:600; box-shadow:0 10px 20px rgba(0,0,0,0.08);}
+body.dark-mode #categoryTotals p{background:rgba(30,30,30,0.9); color:#fff;}
+
+/* ===== FOOTER ===== */
+footer{width:100%; background:rgba(255,255,255,0.9); padding:25px 0; text-align:center; box-shadow:0 -6px 25px rgba(0,0,0,0.15); color:#555; backdrop-filter:blur(12px); margin-top:auto; transition:all 0.4s ease;}
+body.dark-mode footer{background:rgba(30,30,30,0.9); color:#ccc;}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:900px){.dashboard-cards{flex-direction:column; gap:20px;} form{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="logo">💰 ExpenseTracker</div>
+  <ul class="nav-links">
+    <li><a href="#add">Add Expense</a></li>
+    <li><a href="#list">Expense List</a></li>
+    <li><a href="#total">Total</a></li>
+  </ul>
+  <button class="toggle-mode" id="modeToggle">🌙 Dark Mode</button>
+</nav>
+
+<!-- MAIN CONTAINER -->
+<div class="container">
+  <h1 id="add">Professional Daily Expense Tracker</h1>
+
+  <!-- BUDGET & ALERT -->
+  <div class="filters">
+    <label>Monthly Budget:</label>
+    <input type="number" id="monthlyBudget" placeholder="Enter budget (Rs)">
+    <span id="budgetWarning" style="color:red;font-weight:600;display:none;">Budget Exceeded!</span>
+  </div>
+
+  <!-- FILTERS -->
+  <div class="filters">
+    <label>Search:</label>
+    <input type="text" id="searchInput" placeholder="Search title/category">
+    <label>Filter by Month:</label>
+    <input type="month" id="monthFilter">
+    <button id="exportCSV">Export CSV</button>
+    <input type="file" id="importCSV" accept=".csv">
+    <button id="clearAll">Clear All</button>
+  </div>
+
+  <!-- EXPENSE FORM -->
+  <form id="expenseForm">
+    <input type="text" id="title" placeholder="Expense Title" required>
+    <input type="number" id="amount" placeholder="Amount (Rs)" required>
+    <select id="category">
+      <option value="Food">Food</option>
+      <option value="Transport">Transport</option>
+      <option value="Shopping">Shopping</option>
+      <option value="Bills">Bills</option>
+      <option value="Other">Other</option>
+    </select>
+    <input type="date" id="date" required>
+    <label><input type="checkbox" id="recurring"> Recurring Monthly</label>
+    <button type="submit">Add Expense</button>
+  </form>
+
+  <!-- DASHBOARD CARDS -->
+  <div class="dashboard-cards">
+    <div class="card">Total Expense: Rs <span id="totalAmount">0</span></div>
+    <div class="card">Highest Category: <span id="highestCategory">N/A</span></div>
+    <div class="card">Entries: <span id="entryCount">0</span></div>
+  </div>
+
+  <!-- EXPENSE LIST -->
+  <h2 id="list">Expense List</h2>
+  <table>
+    <thead>
+      <tr><th>Date</th><th>Title</th><th>Category</th><th>Amount</th><th>Action</th></tr>
+    </thead>
+    <tbody id="expenseList"></tbody>
+  </table>
+
+  <!-- CATEGORY TOTALS -->
+  <div id="categoryTotals">
+    <p>Food: Rs <span id="foodTotal">0</span></p>
+    <p>Transport: Rs <span id="transportTotal">0</span></p>
+    <p>Shopping: Rs <span id="shoppingTotal">0</span></p>
+    <p>Bills: Rs <span id="billsTotal">0</span></p>
+    <p>Other: Rs <span id="otherTotal">0</span></p>
+  </div>
+
+  <!-- EXPENSE CHART -->
+  <h2>Category-wise Expense</h2>
+  <canvas id="expenseChart" style="max-width:100%; margin-top:20px;"></canvas>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2026 Daily Expense Tracker | Designed by Muhammad Saleem</p>
+  <p>Follow me: <a href="#" target="_blank">LinkedIn</a> | <a href="#" target="_blank">GitHub</a></p>
+</footer>
+
+<script>
+// ===== DARK MODE =====
+document.getElementById('modeToggle').onclick = ()=> document.body.classList.toggle('dark-mode');
+
+// ===== EXPENSE MANAGEMENT =====
+const expenseForm=document.getElementById('expenseForm');
+const expenseList=document.getElementById('expenseList');
+const totalAmount=document.getElementById('totalAmount');
+const entryCount=document.getElementById('entryCount');
+const highestCategory=document.getElementById('highestCategory');
+const categoryTotals={Food:0, Transport:0, Shopping:0, Bills:0, Other:0};
+const monthlyBudget=document.getElementById('monthlyBudget');
+const budgetWarning=document.getElementById('budgetWarning');
+
+let expenses=[];
+
+function updateDashboard(){
+  const total=expenses.reduce((sum,e)=>sum+Number(e.amount),0);
+  totalAmount.textContent=total;
+  entryCount.textContent=expenses.length;
+
+  const counts={}; for(const cat in categoryTotals) counts[cat]=0;
+  expenses.forEach(e=>counts[e.category]+=Number(e.amount));
+  let maxCat=Object.keys(counts).reduce((a,b)=>counts[a]>counts[b]?a:b);
+  highestCategory.textContent=counts[maxCat]===0?'N/A':maxCat;
+
+  for(const cat in categoryTotals) categoryTotals[cat]=0;
+  expenses.forEach(e=>categoryTotals[e.category]+=Number(e.amount));
+  document.getElementById('foodTotal').textContent=categoryTotals.Food;
+  document.getElementById('transportTotal').textContent=categoryTotals.Transport;
+  document.getElementById('shoppingTotal').textContent=categoryTotals.Shopping;
+  document.getElementById('billsTotal').textContent=categoryTotals.Bills;
+  document.getElementById('otherTotal').textContent=categoryTotals.Other;
+
+  const budget=Number(monthlyBudget.value);
+  if(budget && total>budget) budgetWarning.style.display='inline'; else budgetWarning.style.display='none';
+
+  updateChart(); renderTable();
+}
+
+function renderTable(){
+  expenseList.innerHTML='';
+  expenses.forEach((e,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${e.date}</td><td>${e.title}</td><td>${e.category}</td><td>${e.amount}</td><td><button class="delete-btn" onclick="deleteExpense(${i})">Delete</button></td>`;
+    expenseList.appendChild(tr);
+  });
+}
+
+function deleteExpense(i){expenses.splice(i,1); updateDashboard();}
+
+expenseForm.addEventListener('submit',e=>{
+  e.preventDefault();
+  const exp={
+    title:document.getElementById('title').value,
+    amount:document.getElementById('amount').value,
+    category:document.getElementById('category').value,
+    date:document.getElementById('date').value,
+    recurring:document.getElementById('recurring').checked
+  };
+  expenses.push(exp);
+  expenseForm.reset(); updateDashboard();
+});
+
+// ===== CHART =====
+const ctx=document.getElementById('expenseChart').getContext('2d'); let chart;
+function updateChart(){
+  const data=Object.values(categoryTotals); const labels=Object.keys(categoryTotals);
+  if(chart) chart.destroy();
+  chart=new Chart(ctx,{type:'pie', data:{labels, datasets:[{data, backgroundColor:['#667eea','#764ba2','#43a047','#fbc02d','#e53935']}]}, options:{responsive:true}});
+}
+
+// ===== EXPORT CSV =====
+document.getElementById('exportCSV').onclick=()=>{
+  let csv='Date,Title,Category,Amount\n';
+  expenses.forEach(e=>{csv+=`${e.date},${e.title},${e.category},${e.amount}\n`});
+  const blob=new Blob([csv],{type:'text/csv'}); const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='expenses.csv'; a.click(); URL.revokeObjectURL(url);
+};
+
+// ===== IMPORT CSV =====
+document.getElementById('importCSV').addEventListener('change',e=>{
+  const file=e.target.files[0]; if(file){
+    const reader=new FileReader();
+    reader.onload=function(ev){
+      const lines=ev.target.result.split('\n');
+      lines.forEach((line,i)=>{if(i===0||!line) return; const [date,title,category,amount]=line.split(','); expenses.push({date,title,category,amount});});
+      updateDashboard();
+    }
+    reader.readAsText(file);
+  }
+});
+
+// ===== CLEAR ALL =====
+document.getElementById('clearAll').onclick=()=>{if(confirm('Clear all expenses?')){expenses=[]; updateDashboard();}};
+</script>
+
+</body>
+</html>
